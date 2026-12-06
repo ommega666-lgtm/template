@@ -5,6 +5,7 @@ A forkable template for paid MCP servers: give each tool a price, and AI agents 
 You write the tools in one file. The template serves them as a native Streamable HTTP MCP endpoint and handles the rest:
 
 - an x402 payment check on every tool call, in USDC on Base or USDT0 on Plasma
+- MCP revision 2026-07-28 and the older revisions on one endpoint, with no sessions to keep
 - no charge when a tool fails, when the tool is unknown or when the input is invalid
 - free trial calls per client
 - a log of every paid and trial call in SQLite
@@ -65,11 +66,22 @@ It prints the JSON entry, then anything the directory would reject (a missing fi
 
 ## Endpoints
 
-- Native MCP endpoint: `POST/GET/DELETE /mcp`
+- Native MCP endpoint: `POST /mcp`
 - Compatibility listing endpoint: `GET /mcp/tools`
 - Health check: `GET /health`
 
 Tool authoring stays in `src/tools.ts`. The server automatically exposes those tools over MCP and enforces x402 for `tools/call`.
+
+## MCP revisions
+
+The endpoint answers two kinds of client, and the same payment check covers both:
+
+- Clients on MCP revision 2026-07-28, where every request stands alone and there is no handshake.
+- Clients on the 2025 revisions, which open with `initialize`. They are served without a session: no `Mcp-Session-Id` is issued, and one sent by a client is ignored.
+
+The server keeps nothing between requests, so a restart or a deploy does not disconnect anyone. `GET /mcp` and `DELETE /mcp` answer 405, because there is no session stream to open or close. The answer to a tool call is sent in one piece when the tool has finished, so a tool cannot stream progress.
+
+If your fork is older: `MAX_SESSIONS` and `SESSION_IDLE_MINUTES` are no longer read and can be removed from your environment.
 
 ## Payment behavior
 
