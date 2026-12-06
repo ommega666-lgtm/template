@@ -20,7 +20,9 @@
     "check": "npm run lint && npm run typecheck && npm run build && npm test",
     "wallet:create": "tsx src/scripts/wallet-create.ts",
     "wallet:info": "tsx src/scripts/wallet-info.ts",
-    "calls:recent": "tsx src/scripts/calls-recent.ts"
+    "calls:recent": "tsx src/scripts/calls-recent.ts",
+    "earnings": "tsx src/scripts/earnings.ts",
+    "listing": "tsx src/scripts/listing.ts"
   },
   "dependencies": {
     "@coinbase/x402": "^2.1.0",
