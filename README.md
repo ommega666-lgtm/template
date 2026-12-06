@@ -30,16 +30,38 @@ Default setup is `NETWORK_MODE=test` so you can start with Base Sepolia before s
 
 ## Commands
 
-| Command                      | What it does                                                    |
-| ---------------------------- | --------------------------------------------------------------- |
-| `npm run setup`              | creates `.env`, generates `SEED_PHRASE` (never overwrites one)  |
-| `npm run wallet:create`      | prints a new receiver seed phrase                               |
-| `npm run wallet:info`        | shows receiver address plus Base/Plasma balances                |
-| `npm run calls:recent`       | shows recent paid/trial calls from SQLite                       |
-| `npm run dev`                | starts the native MCP server at `/mcp`                          |
-| `npm run build && npm start` | runs compiled server                                            |
-| `npm test`                   | runs the payment-enforcement tests (no chain or network needed) |
-| `npm run check`              | lint, typecheck, build and test                                 |
+| Command                      | What it does                                                                     |
+| ---------------------------- | -------------------------------------------------------------------------------- |
+| `npm run setup`              | creates `.env`, generates `SEED_PHRASE` (never overwrites one)                   |
+| `npm run wallet:create`      | prints a new receiver seed phrase                                                |
+| `npm run wallet:info`        | shows receiver address plus Base/Plasma balances                                 |
+| `npm run calls:recent`       | shows recent paid/trial calls from SQLite                                        |
+| `npm run earnings`           | shows revenue and paid calls for today, 7 days, 30 days and all time, per tool   |
+| `npm run listing`            | prints this server's entry for the PaidMCP directory, from your tools and prices |
+| `npm run dev`                | starts the native MCP server at `/mcp`                                           |
+| `npm run build && npm start` | runs compiled server                                                             |
+| `npm test`                   | runs the payment-enforcement tests (no chain or network needed)                  |
+| `npm run check`              | lint, typecheck, build and test                                                  |
+
+## Earnings
+
+```bash
+npm run earnings
+```
+
+Reads the local call log (`DB_PATH`, `./paidmcp.db` by default) and prints revenue and settled calls for today, the last 7 and 30 days and all time, then a line per tool, the number of paying addresses, free trial calls, and paid calls whose tool failed (those are never settled, so the caller was not charged). With the Coinbase facilitator it also estimates this month's settlement fees. Nothing is sent anywhere.
+
+## List your server
+
+When the server is live, one command writes its entry for the directory at [paidmcp.dev](https://paidmcp.dev), with every paid tool and price taken from `src/tools.ts`:
+
+```bash
+npm run listing -- --endpoint https://your-server.example.com \
+  --name "Your Server" --tagline "What it does, in one line" \
+  --author your-team --tags data,crypto
+```
+
+It prints the JSON entry, then anything the directory would reject (a missing field, a tagline that is too long, a price above the limit). Add the entry to `directory.json` in a fork of [paidmcp/directory](https://github.com/paidmcp/directory) and open a pull request; its CI connects to your endpoint and checks every listed tool. Once listed, the command also gives you a badge for your README that shows your lowest price per call.
 
 ## Endpoints
 
