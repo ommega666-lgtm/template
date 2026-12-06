@@ -1,5 +1,7 @@
 import assert from "node:assert/strict";
 import { after, before, describe, test } from "node:test";
+import { validateDiscoveryExtension } from "@x402/extensions/bazaar";
+import Database from "better-sqlite3";
 import {
   ERAS,
   FakeFacilitator,
@@ -234,5 +236,91 @@ describe("a server without sessions", () => {
     assert.equal(res.status, 400);
     assert.equal(toolRan(res), false);
     assert.equal(facilitator.settleCalls, before);
+  });
+});
+
+describe("Bazaar discovery data (BAZAAR_DISCOVERY=on)", () => {
+  let server: TestServer;
+  let client: McpClient;
+
+  before(async () => {
+    server = new TestServer(facilitator.url, {
+      FREE_TRIAL_CALLS: "0",
+      BAZAAR_DISCOVERY: "on",
+      PUBLIC_URL: "https://tools.example.com/",
+    });
+    await server.start();
+    client = new McpClient(server.url);
+    await client.initialize();
+  });
+  after(() => server.stop());
+
+  const challenge = (res: { headers: Headers }) =>
+    JSON.parse(
+      Buffer.from(res.headers.get("payment-required")!, "base64").toString(),
+    );
+
+  test("a payment request names the MCP endpoint and describes the tool", async () => {
+    const res = await client.callTool("echo", { message: "hi" });
+    assert.equal(res.status, 402);
+    const required = challenge(res);
+    assert.equal(required.resource.url, "https://tools.example.com/mcp");
+    const bazaar = required.extensions.bazaar;
+    assert.deepEqual(validateDiscoveryExtension(bazaar), { valid: true });
+    assert.equal(bazaar.info.input.type, "mcp");
+    assert.equal(bazaar.info.input.toolName, "echo");
+    assert.equal(bazaar.info.input.transport, "streamable-http");
+    assert.deepEqual(bazaar.info.input.inputSchema.required, ["message"]);
+  });
+
+  test("a paid call still settles and is logged under its tool", async () => {
+    const unpaid = await client.callTool("slow", { message: "paid" });
+    const before = facilitator.settleCalls;
+    const res = await client.callTool(
+      "slow",
+      { message: "paid" },
+      {
+        "payment-signature": fakePayment(
+          unpaid.headers.get("payment-required")!,
+          "d1",
+        ),
+      },
+    );
+    assert.equal(toolRan(res), true);
+    assert.equal(facilitator.settleCalls, before + 1);
+    const db = new Database(server.dbPath, { readonly: true });
+    try {
+      const paid = db
+        .prepare("SELECT tool_name FROM calls WHERE tx_hash IS NOT NULL")
+        .all();
+      assert.deepEqual(paid, [{ tool_name: "slow" }]);
+    } finally {
+      db.close();
+    }
+  });
+});
+
+describe("Bazaar discovery data is off by default", () => {
+  test("a payment request carries no discovery data", async () => {
+    const server = new TestServer(facilitator.url, { FREE_TRIAL_CALLS: "0" });
+    await server.start();
+    try {
+      const client = new McpClient(server.url);
+      await client.initialize();
+      const res = await client.callTool("echo", { message: "hi" });
+      const required = JSON.parse(
+        Buffer.from(res.headers.get("payment-required")!, "base64").toString(),
+      );
+      assert.equal(required.extensions?.bazaar, undefined);
+      assert.equal(required.resource.url, `${server.url}/mcp`);
+    } finally {
+      await server.stop();
+    }
+  });
+
+  test("turning it on without PUBLIC_URL stops the server at startup", async () => {
+    const server = new TestServer(facilitator.url, { BAZAAR_DISCOVERY: "on" });
+    await assert.rejects(server.start(), /PUBLIC_URL must be set/);
+    await server.stop();
   });
 });

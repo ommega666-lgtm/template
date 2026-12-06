@@ -120,6 +120,11 @@ export class TestServer {
     throw new Error(`server did not start:\n${output}`);
   }
 
+  /** The SQLite file the server logs its calls to. */
+  get dbPath(): string {
+    return join(this.dir, "test.db");
+  }
+
   async stop(): Promise<void> {
     this.child?.kill();
     rmSync(this.dir, { recursive: true, force: true });

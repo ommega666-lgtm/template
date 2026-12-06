@@ -64,6 +64,21 @@ npm run listing -- --endpoint https://your-server.example.com \
 
 It prints the JSON entry, then anything the directory would reject (a missing field, a tagline that is too long, a price above the limit). Add the entry to `directory.json` in a fork of [paidmcp/directory](https://github.com/paidmcp/directory) and open a pull request; its CI connects to your endpoint and checks every listed tool. Once listed, the command also gives you a badge for your README that shows your lowest price per call.
 
+## Get found through the x402 Bazaar
+
+The [x402 Bazaar](https://docs.x402.org/extensions/bazaar) is a discovery format: a server describes its paid tools inside each payment request, and a facilitator that keeps a catalog can list them once a client has paid. Coinbase's facilitator, the live default on Base, keeps one. It is off by default. To turn it on:
+
+```bash
+BAZAAR_DISCOVERY="on"
+PUBLIC_URL="https://your-server.example.com"
+```
+
+Each payment request then names `PUBLIC_URL/mcp` as the resource and carries the tool's name, description and input schema. Things to know:
+
+- The paying client has to send the discovery data back with its payment, which x402 clients do. Whether and when a tool appears is the facilitator's decision; a settled payment does not guarantee it.
+- The data is checked in this template's tests with the extension's own validator. It has not been checked against Coinbase's live catalog.
+- It makes each payment request, and each payment, larger by the size of the tool's input schema.
+
 ## Endpoints
 
 - Native MCP endpoint: `POST /mcp`
@@ -112,7 +127,7 @@ Each tool has a `priceUsdt` in US dollars per call.
 - `src/server.ts` - MCP transport + per-tool x402 enforcement + trial handling
 - `src/config.ts` - env validation
 - `src/log.ts` - SQLite call logging
-- `src/payments.ts` - facilitator + x402 scheme wiring
+- `src/payments.ts` - facilitator + x402 scheme wiring + Bazaar discovery data
 
 ## Environment
 
