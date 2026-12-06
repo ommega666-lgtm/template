@@ -86,6 +86,7 @@ Each tool has a `priceUsdt` in US dollars per call.
 - **Avoid prices under $0.005 in live mode.** The Coinbase facilitator, the live default on Base, settles the first 1,000 payments each month for free and charges $0.001 for each one after that ([Coinbase's x402 FAQ](https://docs.cdp.coinbase.com/x402/support/faq)). At a price of $0.001 the fee takes the whole payment. The server prints a warning at startup for every tool priced below $0.005 when that facilitator is in use.
 - **Keep everyday tools under $0.05.** paidmcp-client pays amounts below $0.05 without asking. From $0.05 it asks the user to approve, and it refuses anything above $0.25 unless the user has raised their cap.
 - **Prices are public.** `GET /mcp/tools` lists every tool with its price, so callers can compare them with their caps before they connect.
+- [Radar Cripto Omega x402 Suite](https://tryponcho.com/m/x402.omegascriptsvip.com) ([GitHub](https://github.com/ommega666-lgtm/omega-x402-suite) | [x402scan](https://www.x402scan.com/recipient/0x1f4EE77D40AF1bb7b2B88AEBB34dE41048623E59/resources)) — 8 live x402 v2 pay-per-call endpoints on Base Mainnet (USDC): anti-rug token scanner, domain phishing audit, Base wallet check, headless Chromium Markdown scraper, code security scanner, OCR, and GPU Whisper transcription (`$0.02`–`$0.25` USDC).
 
 ## Free trial
 
